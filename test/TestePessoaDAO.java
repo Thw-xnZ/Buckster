@@ -17,6 +17,8 @@ public class TestePessoaDAO {
     
     public static void main(String[] args) throws Exception {
 
+        PessoaDAO dao = new PessoaDAO();        
+
         /* Cadastrar Cliente Teste
         Cliente cliente = new Cliente();
 
@@ -24,7 +26,7 @@ public class TestePessoaDAO {
         cliente.setCurso("Informática");
         cliente.setTelefone("11999999999");
 
-        PessoaDAO dao = new PessoaDAO();
+        
 
         dao.cadastrar(cliente);
 
@@ -39,17 +41,14 @@ public class TestePessoaDAO {
         usuario.setEmail("admin@buckster.com");
         usuario.setLogin("admin");
         usuario.setSenha("123456");
-
-        PessoaDAO dao = new PessoaDAO();
-
+        
         dao.cadastrar(usuario);
 
         System.out.println("Usuário cadastrado!");
         System.out.println("ID gerado: " + usuario.getId());
         */
         
-        PessoaDAO dao = new PessoaDAO();
-        
+               
         /* Consultar Cliente
         Cliente cliente = dao.consultarCliente(1);
         
@@ -119,8 +118,8 @@ public class TestePessoaDAO {
         }
         */
 
-        /*
-        // Exclui os dados do cliente
+        
+        /*Exclui os dados do cliente
         Cliente cliente = dao.consultarCliente(1);
 
         if (cliente != null) {
@@ -135,7 +134,7 @@ public class TestePessoaDAO {
         }
         */
         
-        // Exclui os dados do Usuario
+        /* Exclui os dados do Usuario
         Usuario usuario = dao.consultarUsuario(2);
 
         if (usuario != null) {
@@ -148,6 +147,7 @@ public class TestePessoaDAO {
         } else {
             System.out.println("Usuario não encontrado.");
         }
+        */
     }
 
 }
