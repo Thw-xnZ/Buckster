@@ -11,14 +11,12 @@ import model.Usuario;
  *
  * @author pablo
  */
-
 public class TestePessoaDAO {
 
-    
     public static void main(String[] args) throws Exception {
 
         PessoaDAO dao = new PessoaDAO();
-        
+
         /* Cadastrar Cliente Teste
         Cliente cliente = new Cliente();
 
@@ -31,8 +29,7 @@ public class TestePessoaDAO {
         System.out.println("Cliente cadastrado!");
         System.out.println("ID gerado: " + cliente.getId());
         */
-        
-        
+
         /* Cadastrar Usuario Teste
         Usuario usuario = new Usuario();
 
@@ -46,13 +43,12 @@ public class TestePessoaDAO {
         System.out.println("Usuário cadastrado!");
         System.out.println("ID gerado: " + usuario.getId());
         */
-        
-        
+
         /* Consultar Cliente
         Cliente cliente = dao.consultarCliente(1);
-        
+
         if (cliente != null) {
-            
+
             System.out.println("Cliente encontrado!");
             System.out.println("ID: " + cliente.getId());
             System.out.println("Nome: " + cliente.getNome());
@@ -62,13 +58,12 @@ public class TestePessoaDAO {
             System.out.println("Cliente não encontrado.");
         }
         */
-        
-        
+
         /* Consultar Usuario
         Usuario usuario = dao.consultarUsuario(2);
-        
+
         if (usuario != null) {
-            
+
             System.out.println("Usuario encontrado!");
             System.out.println("ID: " + usuario.getId());
             System.out.println("Nome: " + usuario.getNome());
@@ -78,8 +73,7 @@ public class TestePessoaDAO {
             System.out.println("Usuario não encontrado.");
         }
         */
-        
-        
+
         /* Atualiza os dados do cliente
         Cliente cliente = dao.consultarCliente(1);
 
@@ -99,8 +93,7 @@ public class TestePessoaDAO {
             System.out.println("Cliente não encontrado.");
         }
         */
-        
-        
+
         /* Atualiza os dados do Usuario
         Usuario usuario = dao.consultarUsuario(2);
 
@@ -119,10 +112,8 @@ public class TestePessoaDAO {
             System.out.println("Usuário não encontrado.");
         }
         */
-        
 
-        /*
-        // Exclui os dados do cliente
+        /* Exclui os dados do cliente
         Cliente cliente = dao.consultarCliente(1);
 
         if (cliente != null) {
@@ -136,14 +127,13 @@ public class TestePessoaDAO {
             System.out.println("Cliente não encontrado.");
         }
         */
-        
-        
+
         /* Exclui os dados do Usuario
         Usuario usuario = dao.consultarUsuario(2);
 
         if (usuario != null) {
 
-            // Exclui o cliente
+            // Exclui o usuario
             dao.excluir(usuario);
 
             System.out.println("Usuario excluído com sucesso!");
@@ -153,5 +143,4 @@ public class TestePessoaDAO {
         }
         */
     }
-
 }
