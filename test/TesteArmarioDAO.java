@@ -24,7 +24,8 @@ public class TesteArmarioDAO {
         // Cadastrar Armario Teste
         Armario armario = new Armario();
 
-        armario.setDescricao("Armário próximo à entrada");
+        armario.setCodigo("A-456");
+        armario.setDescricao("Armário próximo à saída");
         armario.setStatus(StatusArmario.DISPONIVEL);
         armario.setCliente(null);
 

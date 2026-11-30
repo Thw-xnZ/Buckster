@@ -50,6 +50,7 @@ CREATE TABLE ordemreserva (
     status VARCHAR(20) NOT NULL,
     data_inicio DATE NOT NULL,
     data_fim DATE NOT NULL,
+    data_devolucao DATE NULL,
 
     CONSTRAINT fk_ordem_cliente
         FOREIGN KEY (cliente_id) REFERENCES cliente(id),

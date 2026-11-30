@@ -130,15 +130,15 @@ public class TesteOrdemReservaDAO {
         }
         */
         
-        /* Teste com tabelas simultaneas (Reserva e Armarios)
+        // Teste com tabelas simultaneas (Reserva e Armarios)
         Cliente cliente = new Cliente();
-        cliente.setId(1);
+        cliente.setId(6);
 
         Usuario usuario = new Usuario();
-        usuario.setId(2);
+        usuario.setId(5);
 
         Armario armario = new Armario();
-        armario.setId(3);
+        armario.setId(2);
 
         OrdemReserva ordem = new OrdemReserva();
 
@@ -148,7 +148,6 @@ public class TesteOrdemReservaDAO {
         ordem.setDataInicio(LocalDate.now());
         ordem.setDataFim(LocalDate.now().plusDays(7));
 
-        OrdemReservaDAO dao = new OrdemReservaDAO();
 
         try {
             dao.cadastrar(ordem);
@@ -162,7 +161,7 @@ public class TesteOrdemReservaDAO {
         } catch (ClassNotFoundException | SQLException e) {
             System.out.println("Erro: " + e.getMessage());
         }
-        */
+        
         
         
         /*

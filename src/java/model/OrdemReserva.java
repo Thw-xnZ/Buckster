@@ -17,6 +17,7 @@ public class OrdemReserva {
     private StatusReserva status;
     private LocalDate dataInicio;
     private LocalDate dataFim;
+    private LocalDate dataDevolucao;
     
     public void setId(int id){
         this.id = id;
@@ -72,6 +73,14 @@ public class OrdemReserva {
     
     public LocalDate getDataFim(){
         return dataFim;
+    }
+    
+    public void setDataDevolucao(LocalDate dataDevolucao) {
+        this.dataDevolucao = dataDevolucao;
+    }
+    
+    public LocalDate getDataDevolucao() {
+        return dataDevolucao;
     }
     
     public void efetuarReserva(){

@@ -17,18 +17,18 @@ public class TestePessoaDAO {
 
         PessoaDAO dao = new PessoaDAO();
 
-        /* Cadastrar Cliente Teste
+        // Cadastrar Cliente Teste
         Cliente cliente = new Cliente();
 
-        cliente.setNome("João Teste");
-        cliente.setCurso("Informática");
-        cliente.setTelefone("11999999999");
+        cliente.setNome("Lukinhas");
+        cliente.setCurso("Veterinaria");
+        cliente.setTelefone("11999999998");
 
         dao.cadastrar(cliente);
 
         System.out.println("Cliente cadastrado!");
         System.out.println("ID gerado: " + cliente.getId());
-        */
+        //
 
         /* Cadastrar Usuario Teste
         Usuario usuario = new Usuario();

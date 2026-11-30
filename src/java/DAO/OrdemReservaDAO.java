@@ -184,6 +184,14 @@ public class OrdemReservaDAO {
             ordem.setDataInicio(rs.getDate("data_inicio").toLocalDate());
             ordem.setDataFim(rs.getDate("data_fim").toLocalDate());
             
+            Date dataDevolucao = rs.getDate("data_devolucao");
+            
+            if (dataDevolucao != null) {
+                ordem.setDataDevolucao(dataDevolucao.toLocalDate());
+            } else {
+                ordem.setDataDevolucao(null);
+            }
+            
             // Criando uma PessoaDAO para poder retornar os Clientes e Usuarios 
             PessoaDAO pessoaDAO = new PessoaDAO();
             
@@ -260,5 +268,9 @@ public class OrdemReservaDAO {
         con.close();
         
         return lordens;
+    }
+    
+    public void finalizar(OrdemReserva o) throws ClassNotFoundException, SQLException {
+        
     }
 }
