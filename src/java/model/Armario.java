@@ -10,6 +10,7 @@ import enums.StatusArmario;
  */
 public class Armario {
     private int id;
+    private String codigo;
     private String descricao;
     private StatusArmario status;
     private Cliente cliente;
@@ -20,6 +21,14 @@ public class Armario {
    
    public int getId(){
        return id;
+   }
+   
+    public void setCodigo (String codigo){
+       this.codigo = codigo;
+   }
+   
+   public String getCodigo(){
+       return codigo;
    }
    
    public void setDescricao (String descricao){

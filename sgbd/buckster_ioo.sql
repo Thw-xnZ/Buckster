@@ -33,6 +33,7 @@ CREATE TABLE usuario (
 
 CREATE TABLE armarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(20) NOT NULL UNIQUE,
     descricao VARCHAR(255) NOT NULL,
     status VARCHAR(20) NOT NULL,
     cliente_id INT NULL,

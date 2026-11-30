@@ -10,5 +10,6 @@ package enums;
  */
 public enum StatusReserva {
     RESERVADO,
+    FINALIZADO,
     CANCELADO
 }

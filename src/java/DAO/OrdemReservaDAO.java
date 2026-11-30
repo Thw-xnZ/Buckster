@@ -16,6 +16,7 @@ import model.Cliente;
 import model.Usuario;
 import model.Armario;
 import enums.StatusReserva;
+import enums.StatusArmario;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,29 +27,113 @@ import java.util.List;
  */
 public class OrdemReservaDAO {
     public void cadastrar(OrdemReserva o) throws ClassNotFoundException, SQLException {
-        Connection con = Conexao.getConexaoMySQL();
         
-        PreparedStatement comando = con.prepareStatement("insert into ordemreserva " + "(cliente_id, armario_id, usuario_id, status, data_inicio, data_fim) " + "values (?, ?, ?, ?, ?, ?)", PreparedStatement.RETURN_GENERATED_KEYS);
-        
-        comando.setInt(1, o.getCliente().getId());
-        comando.setInt(2, o.getArmario().getId());
-        comando.setInt(3, o.getUsuario().getId());
-        comando.setString(4, o.getStatus().name());
-        comando.setDate(5, Date.valueOf(o.getDataInicio()));
-        comando.setDate(6, Date.valueOf(o.getDataFim()));
-        
-        comando.executeUpdate();
-        
-        ResultSet rs = comando.getGeneratedKeys();
-        
-        if (rs.next()) {
-            o.setId(rs.getInt(1));
+        // Validações de data para a reserva
+        if (o.getDataInicio() == null || o.getDataFim() == null){
+            throw new SQLException("Informe as datas da reserva.");
         }
         
-        rs.close();
-        comando.close();
-        con.close();
+        if (!o.getDataInicio().equals(LocalDate.now())) {
+            throw new SQLException("A reserva deve iniciar na data atual.");
+        }
+        
+        if (o.getDataFim().isBefore(o.getDataInicio())) {
+            throw new SQLException("A data final não pode ser anterior a data incial.");
+        }
+        
+        try (Connection con = Conexao.getConexaoMySQL()){  
+            
+            con.setAutoCommit(false);
+            
+            try {
+                
+                // Verificar se o armario está disponivel
+                String sqlConsulta = "select status, cliente_id from armarios where id = ? for update";
+                
+                try (PreparedStatement comando = con.prepareStatement(sqlConsulta)) {
+                    
+                    comando.setInt(1, o.getArmario().getId());
+                    
+                    try (ResultSet rs = comando.executeQuery()) {
+                        
+                        if(!rs.next()) {
+                            throw new SQLException("Armario não encontrado.");
+                        }
+                        
+                        if (!StatusArmario.DISPONIVEL.name().equals(rs.getString("status")) || rs.getObject("cliente_id") != null) {
+                            throw new SQLException("Armario indisponivel para reserva.");
+                        }
+                    }
+                }
+            
+            // Verifica se o armario já possui uma reserva
+            String sqlVerificacao = "select id from ordemreserva where armario_id = ? and status = ?";
+            
+            try(PreparedStatement comando = con.prepareStatement(sqlVerificacao)) {
+                
+                comando.setInt(1, o.getArmario().getId());
+                comando.setString(2, StatusReserva.RESERVADO.name());
+                
+                try (ResultSet rs = comando.executeQuery()) {
+                    
+                    if (rs.next()) {
+                        throw new SQLException("O armario ja possui uma reserva ativa.");
+                    }
+                }
+            }
+            
+            // Cadastra a ordem de Reserva 
+            String sqlReserva = "insert into ordemreserva " + "(cliente_id, armario_id, usuario_id, status, data_inicio, data_fim) " + "values (?, ?, ?, ?, ?, ?)";
+
+            int idGerado;
+            
+            try (PreparedStatement comando = con.prepareStatement(sqlReserva, PreparedStatement.RETURN_GENERATED_KEYS)) {
+                
+                comando.setInt(1, o.getCliente().getId());
+                comando.setInt(2, o.getArmario().getId());
+                comando.setInt(3, o.getUsuario().getId());
+                comando.setString(4, StatusReserva.RESERVADO.name());
+                comando.setDate(5, Date.valueOf(o.getDataInicio()));
+                comando.setDate(6, Date.valueOf(o.getDataFim()));
+
+                comando.executeUpdate();
+
+                try (ResultSet rs = comando.getGeneratedKeys()) {
+
+                    if (rs.next()) {
+                        idGerado = rs.getInt(1);
+                    } else {
+                        throw new SQLException("Não foi possivel recuperar o ID da reserva.");
+                    }
+                }
+            }
+            
+            // Atualiza o Status do armario
+            String sqlArmario = "update armarios set status = ?, cliente_id = ? where id = ?";
+            
+            try (PreparedStatement comando = con.prepareStatement(sqlArmario)) {
+                
+                comando.setString(1, StatusArmario.OCUPADO.name());
+                comando.setInt(2, o.getCliente().getId());
+                comando.setInt(3, o.getArmario().getId());
+                
+                if (comando.executeUpdate() != 1) {
+                    throw new SQLException("Não foi possivel atualizar o armario.");
+                }
+            }
+            
+            con.commit();
+            
+            o.setId(idGerado);
+            o.setStatus(StatusReserva.RESERVADO);
+            o.getArmario().setStatus(StatusArmario.OCUPADO);
+            o.getArmario().setCliente(o.getCliente());
+        } catch (SQLException | RuntimeException e) {
+            con.rollback();
+            throw e;
+        }
     }
+}
     
     public void deletar(OrdemReserva o) throws ClassNotFoundException, SQLException {
         Connection con = Conexao.getConexaoMySQL();

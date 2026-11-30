@@ -11,6 +11,7 @@ import model.Armario;
 import enums.StatusReserva;
 import java.time.LocalDate;
 import java.util.List;
+import java.sql.SQLException;
 
 
 /**
@@ -127,6 +128,45 @@ public class TesteOrdemReservaDAO {
         } else {
             System.out.println("Reserva não encontrada.");
         }
+        */
+        
+        /* Teste com tabelas simultaneas (Reserva e Armarios)
+        Cliente cliente = new Cliente();
+        cliente.setId(1);
+
+        Usuario usuario = new Usuario();
+        usuario.setId(2);
+
+        Armario armario = new Armario();
+        armario.setId(3);
+
+        OrdemReserva ordem = new OrdemReserva();
+
+        ordem.setCliente(cliente);
+        ordem.setUsuario(usuario);
+        ordem.setArmario(armario);
+        ordem.setDataInicio(LocalDate.now());
+        ordem.setDataFim(LocalDate.now().plusDays(7));
+
+        OrdemReservaDAO dao = new OrdemReservaDAO();
+
+        try {
+            dao.cadastrar(ordem);
+
+            System.out.println("Reserva cadastrada com sucesso!");
+            System.out.println("ID da reserva: " + ordem.getId());
+            System.out.println("Status da reserva: " + ordem.getStatus());
+            System.out.println("Status do armario: " + ordem.getArmario().getStatus());
+            System.out.println("ID do cliente vinculado: " + ordem.getArmario().getCliente().getId());
+
+        } catch (ClassNotFoundException | SQLException e) {
+            System.out.println("Erro: " + e.getMessage());
+        }
+        */
+        
+        
+        /*
+        
         */
     }
 }
