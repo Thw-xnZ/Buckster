@@ -20,141 +20,210 @@ import util.Conexao;
  * @author pablo
  */
 public class ArmarioDAO {
-    
+
     public void cadastrar(Armario a) throws ClassNotFoundException, SQLException {
-        Connection con = Conexao.getConexaoMySQL();
-        
-        PreparedStatement comando = con.prepareStatement("insert into armarios (codigo, descricao, status, cliente_id) values (?,?,?,?)", PreparedStatement.RETURN_GENERATED_KEYS);
-        
-        comando.setString(1, a.getCodigo());
-        comando.setString(2, a.getDescricao());
-        comando.setString(3, a.getStatus().name());
-        
-        if (a.getCliente() != null){
-            comando.setInt(4, a.getCliente().getId());
-        } else {
-            comando.setNull(4, java.sql.Types.INTEGER);
+        // Valida os dados cadastrais do armario
+        if (a.getCodigo() == null || a.getCodigo().trim().isEmpty()) {
+            throw new SQLException("Informe o codigo do armario.");
         }
-        
-        comando.executeUpdate();
-        
-        ResultSet rs = comando.getGeneratedKeys();
-        
-        if (rs.next()){
-            a.setId(rs.getInt(1));
+
+        if (a.getDescricao() == null || a.getDescricao().trim().isEmpty()) {
+            throw new SQLException("Informe a descricao do armario.");
         }
-        
-        rs.close();
-        comando.close();
-        con.close();
+
+        String sql = "insert into armarios (codigo, descricao, status, cliente_id) values (?, ?, ?, null)";
+
+        try (Connection con = Conexao.getConexaoMySQL();
+                PreparedStatement comando = con.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+
+            comando.setString(1, a.getCodigo());
+            comando.setString(2, a.getDescricao());
+            comando.setString(3, StatusArmario.DISPONIVEL.name());
+
+            if (comando.executeUpdate() != 1) {
+                throw new SQLException("Nao foi possivel cadastrar o armario.");
+            }
+
+            try (ResultSet rs = comando.getGeneratedKeys()) {
+
+                if (rs.next()) {
+                    a.setId(rs.getInt(1));
+                } else {
+                    throw new SQLException("Nao foi possivel recuperar o ID do armario.");
+                }
+            }
+
+            // Sincroniza o objeto com os dados cadastrados
+            a.setStatus(StatusArmario.DISPONIVEL);
+            a.setCliente(null);
+        }
     }
-    
+
     public void deletar(Armario a) throws ClassNotFoundException, SQLException {
-        Connection con = Conexao.getConexaoMySQL();
-        
-        PreparedStatement comando = con.prepareStatement("delete from armarios where id = ?");
-        
-        comando.setInt(1, a.getId());
-        comando.execute();
-        
-        comando.close();
-        con.close();
+        try (Connection con = Conexao.getConexaoMySQL()) {
+
+            con.setAutoCommit(false);
+
+            try {
+
+                // Consulta e bloqueia o armario
+                String sqlConsulta = "select status, cliente_id "
+                        + "from armarios where id = ? for update";
+
+                try (PreparedStatement comando = con.prepareStatement(sqlConsulta)) {
+
+                    comando.setInt(1, a.getId());
+
+                    try (ResultSet rs = comando.executeQuery()) {
+
+                        if (!rs.next()) {
+                            throw new SQLException("Armario nao encontrado.");
+                        }
+
+                        // Verifica o estado de ocupacao
+                        if (!StatusArmario.DISPONIVEL.name().equals(rs.getString("status"))
+                                || rs.getObject("cliente_id") != null) {
+
+                            throw new SQLException("O armario possui ocupacao ou vinculo com cliente.");
+                        }
+                    }
+                }
+
+                // Verifica se o armario possui historico de reservas
+                String sqlVerificacao = "select id from ordemreserva "
+                        + "where armario_id = ? for update";
+
+                try (PreparedStatement comando = con.prepareStatement(sqlVerificacao)) {
+
+                    comando.setInt(1, a.getId());
+
+                    try (ResultSet rs = comando.executeQuery()) {
+
+                        if (rs.next()) {
+                            throw new SQLException("O armario possui historico de reservas.");
+                        }
+                    }
+                }
+
+                // Exclui o armario
+                String sqlDeletar = "delete from armarios where id = ?";
+
+                try (PreparedStatement comando = con.prepareStatement(sqlDeletar)) {
+
+                    comando.setInt(1, a.getId());
+
+                    if (comando.executeUpdate() != 1) {
+                        throw new SQLException("Nao foi possivel excluir o armario.");
+                    }
+                }
+
+                con.commit();
+
+            } catch (SQLException | RuntimeException e) {
+
+                con.rollback();
+                throw e;
+            }
+        }
     }
-    
+
     public void atualizar(Armario a) throws ClassNotFoundException, SQLException {
-        Connection con = Conexao.getConexaoMySQL();
-        
-        PreparedStatement comando = con.prepareStatement("update armarios set codigo = ?, descricao = ?, status = ?, cliente_id = ? where id = ?");
-        
-        comando.setString(1, a.getCodigo());
-        comando.setString(2, a.getDescricao());
-        comando.setString(3, a.getStatus().name());
-        
-        if (a.getCliente() != null){
-            comando.setInt(4, a.getCliente().getId());
-        } else {
-            comando.setNull(4, java.sql.Types.INTEGER);
+
+        // Valida os dados cadastrais do armario
+        if (a.getCodigo() == null || a.getCodigo().trim().isEmpty()) {
+            throw new SQLException("Informe o codigo do armario.");
         }
-        
-        comando.setInt(5, a.getId());
-        
-        comando.executeUpdate();
-        
-        comando.close();
-        con.close();
+
+        if (a.getDescricao() == null || a.getDescricao().trim().isEmpty()) {
+            throw new SQLException("Informe a descricao do armario.");
+        }
+
+        String sql = "update armarios set codigo = ?, descricao = ? where id = ?";
+
+        try (Connection con = Conexao.getConexaoMySQL();
+             PreparedStatement comando = con.prepareStatement(sql)) {
+
+            comando.setString(1, a.getCodigo());
+            comando.setString(2, a.getDescricao());
+            comando.setInt(3, a.getId());
+
+            if (comando.executeUpdate() != 1) {
+                throw new SQLException("Nao foi possivel atualizar o armario.");
+            }
+        }
     }
-    
+
     public Armario consultarById(Armario a) throws ClassNotFoundException, SQLException {
-        Connection con = Conexao.getConexaoMySQL();
-        
-        PreparedStatement comando = con.prepareStatement("select * from armarios where id = ?");
-        
-        comando.setInt(1, a.getId());
-        
-        ResultSet rs = comando.executeQuery();
-        
-        if (rs.next()){
-            Armario arm = new Armario();
-            
-            arm.setId(rs.getInt("id"));
-            arm.setCodigo(rs.getString("codigo"));
-            arm.setDescricao(rs.getString("descricao"));
-            arm.setStatus(StatusArmario.valueOf(rs.getString("status")));
-            
-            int clienteId = rs.getInt("cliente_id");
-            
-            if (!rs.wasNull()){
-                PessoaDAO pessoaDAO = new PessoaDAO();
-                Cliente cliente = pessoaDAO.consultarCliente(clienteId);
-                
-                arm.setCliente(cliente);
+
+        String sql = "select * from armarios where id = ?";
+
+        try (Connection con = Conexao.getConexaoMySQL();
+             PreparedStatement comando = con.prepareStatement(sql)) {
+
+            comando.setInt(1, a.getId());
+
+            try (ResultSet rs = comando.executeQuery()) {
+
+                if (rs.next()) {
+
+                    Armario arm = new Armario();
+
+                    arm.setId(rs.getInt("id"));
+                    arm.setCodigo(rs.getString("codigo"));
+                    arm.setDescricao(rs.getString("descricao"));
+                    arm.setStatus(StatusArmario.valueOf(rs.getString("status")));
+
+                    int clienteId = rs.getInt("cliente_id");
+
+                    if (!rs.wasNull()) {
+
+                        PessoaDAO pessoaDAO = new PessoaDAO();
+                        Cliente cliente = pessoaDAO.consultarCliente(clienteId);
+
+                        arm.setCliente(cliente);
+                    }
+
+                    return arm;
+                }
+
+                return null;
             }
-            
-            rs.close();
-            comando.close();
-            con.close();
-            
-            return arm;
         }
-        rs.close();
-        comando.close();
-        con.close();
-        
-        return null;
     }
-    
+
     public List<Armario> consultarTodos() throws ClassNotFoundException, SQLException {
-        Connection con = Conexao.getConexaoMySQL();
-        
-        PreparedStatement comando = con.prepareStatement("select * from armarios");
-        
-        ResultSet rs = comando.executeQuery();
-                
+
+        String sql = "select * from armarios";
+
         List<Armario> larm = new ArrayList<Armario>();
-        while(rs.next()){
-            Armario arm = new Armario();
-            
-            arm.setId(rs.getInt("id"));
-            arm.setCodigo(rs.getString("codigo"));
-            arm.setDescricao(rs.getString("descricao"));
-            arm.setStatus(StatusArmario.valueOf(rs.getString("status")));
-            
-            int clienteId = rs.getInt("cliente_id");
-            
-            if(!rs.wasNull()){
-                PessoaDAO pessoaDAO = new PessoaDAO();
-                Cliente cliente = pessoaDAO.consultarCliente(clienteId);
-                
-                arm.setCliente(cliente);
+
+        try (Connection con = Conexao.getConexaoMySQL();
+             PreparedStatement comando = con.prepareStatement(sql);
+             ResultSet rs = comando.executeQuery()) {
+
+            while (rs.next()) {
+
+                Armario arm = new Armario();
+
+                arm.setId(rs.getInt("id"));
+                arm.setCodigo(rs.getString("codigo"));
+                arm.setDescricao(rs.getString("descricao"));
+                arm.setStatus(StatusArmario.valueOf(rs.getString("status")));
+
+                int clienteId = rs.getInt("cliente_id");
+
+                if (!rs.wasNull()) {
+
+                    PessoaDAO pessoaDAO = new PessoaDAO();
+                    Cliente cliente = pessoaDAO.consultarCliente(clienteId);
+
+                    arm.setCliente(cliente);
+                }
+
+                larm.add(arm);
             }
-            
-            larm.add(arm);
         }
-        rs.close();
-        comando.close();
-        con.close();
-        
+
         return larm;
     }
 }
-

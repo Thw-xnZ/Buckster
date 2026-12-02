@@ -1,1 +1,11 @@
+
+# Diretorios gerados pela compilacao
 /build/
+/dist/
+/web/WEB-INF/classes/
+
+# Arquivos Java compilados
+*.class
+
+# Configuracoes privadas do NetBeans
+/nbproject/private/

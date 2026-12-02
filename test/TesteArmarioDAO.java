@@ -5,8 +5,12 @@
 
 import DAO.ArmarioDAO;
 import model.Armario;
+import model.Cliente;
 import enums.StatusArmario;
 import java.util.List;
+import java.sql.SQLException;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  *
@@ -21,100 +25,181 @@ public class TesteArmarioDAO {
 
         ArmarioDAO dao = new ArmarioDAO();
 
-        // Cadastrar Armario Teste
+        /* Cadastrar Armario Teste
         Armario armario = new Armario();
 
-        armario.setCodigo("A-456");
-        armario.setDescricao("Armário próximo à saída");
-        armario.setStatus(StatusArmario.DISPONIVEL);
-        armario.setCliente(null);
+        armario.setCodigo("A-TESTEC8");
+        armario.setDescricao("Armario para teste");
 
-        dao.cadastrar(armario);
+        try {
 
-        System.out.println("Armário cadastrado!");
-        System.out.println("ID gerado: " + armario.getId());
+               dao.cadastrar(armario);
+
+               System.out.println("Armario cadastrado com sucesso!");
+               System.out.println("ID gerado: " + armario.getId());
+               System.out.println("Codigo: " + armario.getCodigo());
+               System.out.println("Descricao: " + armario.getDescricao());
+               System.out.println("Status: " + armario.getStatus());
+               System.out.println("Cliente: " + armario.getCliente());
+
+           } catch (ClassNotFoundException | SQLException e) {
+               System.out.println("Erro: " + e.getMessage());
+           }
+        */
+
+
+        // Consultar Armario
+        Armario armario = new Armario();
+
+        armario.setId(10);
+
+        try {
+
+            Armario consultado = dao.consultarById(armario);
+
+            if (consultado != null) {
+
+                System.out.println("Armario encontrado com sucesso!");
+
+                System.out.println("ID: " + consultado.getId());
+                System.out.println("Codigo: " + consultado.getCodigo());
+                System.out.println("Descricao: " + consultado.getDescricao());
+                System.out.println("Status: " + consultado.getStatus());
+                System.out.println("Cliente: " + consultado.getCliente());
+
+            } else {
+
+                System.out.println("FALHA: Armario nao encontrado!");
+            }
+
+        } catch (ClassNotFoundException | SQLException e) {
+
+            System.out.println("Erro: " + e.getMessage());
+        }
         //
-        
-        
-        /* Consultar Armario
-        Armario armario = new Armario();
 
-        armario.setId(1);
 
-        Armario resultado = dao.consultarById(armario);
+        /* Consultar Todos os Armarios
+        try {
 
-        if (resultado != null) {
+        List<Armario> larm = dao.consultarTodos();
 
-            System.out.println("Armário encontrado!");
-            System.out.println("ID: " + resultado.getId());
-            System.out.println("Descrição: " + resultado.getDescricao());
-            System.out.println("Status: " + resultado.getStatus());
+        int disponiveis = 0;
+        int ocupados = 0;
+
+        System.out.println("Listagem dos armarios:!");
+        System.out.println("------------------------------");
+
+        for (Armario arm : larm) {
+
+            System.out.println("ID: " + arm.getId());
+            System.out.println("Codigo: " + arm.getCodigo());
+            System.out.println("Status: " + arm.getStatus());
+
+            if (arm.getStatus() == StatusArmario.DISPONIVEL) {
+
+                disponiveis++;
+
+            } else if (arm.getStatus() == StatusArmario.OCUPADO) {
+
+                ocupados++;
+            }
+
+            System.out.println("------------------------------");
+        }
+
+        System.out.println("Total de armarios: " + larm.size());
+        System.out.println("Disponiveis: " + disponiveis);
+        System.out.println("Ocupados: " + ocupados);
+
+        if (disponiveis + ocupados == larm.size()) {
+
+            System.out.println("Todos os status foram reconhecidos!");
 
         } else {
-            System.out.println("Armário não encontrado.");
+
+            System.out.println("FALHA: Status nao reconhecido!");
+        }
+
+        } catch (ClassNotFoundException | SQLException e) {
+
+            System.out.println("Erro: " + e.getMessage());
         }
         */
-        
-        
-        /* Consultar Todos os Armarios
-        List<Armario> armarios = dao.consultarTodos();
 
-        for (Armario armario : armarios) {
 
-            System.out.println("------------------------");
-            System.out.println("ID: " + armario.getId());
-            System.out.println("Descrição: " + armario.getDescricao());
-            System.out.println("Status: " + armario.getStatus());
-
-            if (armario.getCliente() != null) {
-                System.out.println("Cliente ID: " + armario.getCliente().getId());
-            } else {
-                System.out.println("Cliente: Nenhum");
-            }
-        }
-        */
-        
-        
         /* Atualizar Armario
         Armario armario = new Armario();
 
         armario.setId(1);
+        armario.setCodigo("A-122");
+        armario.setDescricao("Armario proximo ao predio 1");
 
-        Armario resultado = dao.consultarById(armario);
+        try {
 
-        if (resultado != null) {
+            dao.atualizar(armario);
 
-            resultado.setDescricao("Armário próximo à biblioteca");
-            resultado.setStatus(StatusArmario.OCUPADO);
+            System.out.println("Armario atualizado com sucesso!");
 
-            dao.atualizar(resultado);
+            Armario atualizado = dao.consultarById(armario);
 
-            System.out.println("Armário atualizado com sucesso!");
+            System.out.println("ID: " + atualizado.getId());
+            System.out.println("Codigo: " + atualizado.getCodigo());
+            System.out.println("Descricao: " + atualizado.getDescricao());
+            System.out.println("Status: " + atualizado.getStatus());
 
-        } else {
-            System.out.println("Armário não encontrado.");
+             if (atualizado.getCliente() != null) {
+            System.out.println("ID do cliente: " + atualizado.getCliente().getId());
+            } else {
+                System.out.println("Cliente: null");
+            }
+
+        } catch (ClassNotFoundException | SQLException e) {
+
+            System.out.println("Erro: " + e.getMessage());
         }
         */
-                
-        
+
+
         /* Excluir Armario
         Armario armario = new Armario();
 
-        armario.setId(1);
+        armario.setId(11);
 
-        Armario resultado = dao.consultarById(armario);
+        try {
 
-        if (resultado != null) {
+            Armario original = dao.consultarById(armario);
 
-            dao.deletar(resultado);
+            if (original == null) {
+                System.out.println("Armario nao encontrado.");
+                return;
+            }
 
-            System.out.println("Armário excluído com sucesso!");
+            System.out.println("Dados antes da exclusao:");
+            System.out.println("ID: " + original.getId());
+            System.out.println("Codigo: " + original.getCodigo());
+            System.out.println("Status: " + original.getStatus());
+            System.out.println("Cliente: " + original.getCliente());
 
-        } else {
-            System.out.println("Armário não encontrado.");
+            dao.deletar(armario);
+
+            System.out.println("------------------------------");
+            System.out.println("Armario excluido com sucesso!");
+
+            Armario excluido = dao.consultarById(armario);
+
+            if (excluido == null) {
+                System.out.println("Armario nao existe mais no banco.");
+            } else {
+                System.out.println("FALHA: Armario ainda existe no banco!");
+            }
+
+        } catch (ClassNotFoundException | SQLException e) {
+
+            System.out.println("Erro: " + e.getMessage());
         }
         */
-        
+
     }
 
 }
