@@ -13,166 +13,340 @@ import model.Pessoa;
 import model.Cliente;
 import model.Usuario;
 import util.Conexao;
+import java.security.GeneralSecurityException;
+import java.util.Locale;
+import util.SenhaUtil;
 
 /**
  *
  * @author pablo
  */
-
 public class PessoaDAO {
-    
+
+    private String normalizarEmail(String email) throws SQLException {
+
+        if (email == null) {
+            throw new SQLException(
+                    "O e-mail deve ser informado.");
+        }
+
+        String emailNormalizado
+                = email.trim().toLowerCase(Locale.ROOT);
+
+        if (emailNormalizado.isEmpty()) {
+            throw new SQLException(
+                    "O e-mail deve ser informado.");
+        }
+
+        if (emailNormalizado.length() > 150) {
+            throw new SQLException(
+                    "O e-mail deve possuir no maximo 150 caracteres.");
+        }
+
+        return emailNormalizado;
+    }
+
+    private String prepararNovaSenha(String senha) throws SQLException {
+
+        try {
+
+            SenhaUtil.validarNovaSenha(senha);
+
+            return SenhaUtil.gerarHash(senha);
+
+        } catch (IllegalArgumentException ex) {
+
+            throw new SQLException(ex.getMessage(), ex);
+
+        } catch (GeneralSecurityException ex) {
+
+            throw new SQLException(
+                    "Nao foi possivel proteger a senha.", ex);
+        }
+    }
+
     public void cadastrar(Pessoa p) throws ClassNotFoundException, SQLException {
         if (!(p instanceof Cliente) && !(p instanceof Usuario)) {
             throw new SQLException("Tipo de pessoa inválido.");
         }
-        
+
+        String emailNormalizado = null;
+        String senhaProtegida = null;
+
+        // Preparar as credenciais antes de abrir a transacao
+        if (p instanceof Usuario) {
+
+            Usuario u = (Usuario) p;
+
+            emailNormalizado = normalizarEmail(u.getEmail());
+            senhaProtegida = prepararNovaSenha(u.getSenha());
+        }
+
+        int idGerado;
+
         try (Connection con = Conexao.getConexaoMySQL()) {
-            
+
             con.setAutoCommit(false);
-            
-           try {
-            // Cadastrar os dados principais da pessoa
-            String sqlPessoa = "insert into pessoa (nome) values (?)";
-            try (PreparedStatement comando = con.prepareStatement(sqlPessoa, Statement.RETURN_GENERATED_KEYS)) {
-                
-                comando.setString(1, p.getNome());
-                comando.executeUpdate();
-                
-                // Comando para recuperar o ID gerado pelo MySQL
-                try (ResultSet rs = comando.getGeneratedKeys()) {
-                    if (rs.next()) {
-                        p.setId(rs.getInt(1));
-                    } else {
-                        throw new SQLException("Não foi possivel recuperar o ID.");
+
+            try {
+                // Cadastrar os dados principais da pessoa
+                String sqlPessoa = "insert into pessoa (nome) values (?)";
+                try (PreparedStatement comando = con.prepareStatement(sqlPessoa, Statement.RETURN_GENERATED_KEYS)) {
+
+                    comando.setString(1, p.getNome());
+
+                    if (comando.executeUpdate() != 1) {
+                        throw new SQLException(
+                                "Não foi possível cadastrar a pessoa.");
+                    }
+
+                    // Comando para recuperar o ID gerado pelo MySQL
+                    try (ResultSet rs = comando.getGeneratedKeys()) {
+                        if (rs.next()) {
+                            idGerado = rs.getInt(1);
+                        } else {
+                            throw new SQLException("Não foi possivel recuperar o ID.");
+                        }
                     }
                 }
-            }
-            // Cadastrar os dados especificos da pessoa (Usuario ou Cliente)
-            
-            // Esse if testa se o objeto p referenciado é um cliente, se for, da continuidade
-            if (p instanceof Cliente) {
-                
-                Cliente c = (Cliente) p;
-                
-                String sqlCliente = "insert into cliente (id, curso, telefone) " + "values (?, ?, ?)";
-                
-                try (PreparedStatement comando = con.prepareStatement(sqlCliente)) {
-                    
-                    comando.setInt(1, c.getId());
-                    comando.setString(2, c.getCurso());
-                    comando.setString(3, c.getTelefone());
-                    
-                    comando.executeUpdate();
+
+                // Cadastrar os dados especificos da pessoa (Usuario ou Cliente)
+                // Esse if testa se o objeto p referenciado é um cliente, se for, da continuidade
+                if (p instanceof Cliente) {
+
+                    Cliente c = (Cliente) p;
+
+                    String sqlCliente = "insert into cliente (id, curso, telefone) " + "values (?, ?, ?)";
+
+                    try (PreparedStatement comando = con.prepareStatement(sqlCliente)) {
+
+                        comando.setInt(1, idGerado);
+                        comando.setString(2, c.getCurso());
+                        comando.setString(3, c.getTelefone());
+
+                        if (comando.executeUpdate() != 1) {
+                            throw new SQLException("Não foi possivel cadastrar o cliente.");
+                        }
+                    }
+
+                    // se o If anterior não for um cliente, automaticamente vem para o else para testar se é um usuario
+                } else if (p instanceof Usuario) {
+
+                    Usuario u = (Usuario) p;
+
+                    String sqlUsuario = "insert into usuario (id, email, login, senha) " + "values (?, ?, ?, ?)";
+
+                    try (PreparedStatement comando = con.prepareStatement(sqlUsuario)) {
+
+                        comando.setInt(1, idGerado);
+                        comando.setString(2, emailNormalizado);
+                        comando.setString(3, u.getLogin());
+                        comando.setString(4, senhaProtegida);
+
+                        if (comando.executeUpdate() != 1) {
+                            throw new SQLException("Não foi possivel cadastrar o usuário.");
+                        }
+                    }
                 }
-                // se o If anterior não for um cliente, automaticamente vem para o else para testar se é um usuario 
-            } else if (p instanceof Usuario) {
-                
+
+                // aqui o commit faz a confirmação dos dados no banco de dados
+                con.commit();
+
+            } catch (SQLException | RuntimeException ex) {
+
+                // O SQLException se captado por algum erro no processo realiza um rollback, para evitar
+                // inconsistencia do banco diante a um erro
+                try {
+                    con.rollback();
+                } catch (SQLException erroRollback) {
+                    ex.addSuppressed(erroRollback);
+                }
+
+                throw ex;
+            }
+
+            p.setId(idGerado);
+
+            if (p instanceof Usuario) {
                 Usuario u = (Usuario) p;
-                
-                String sqlUsuario = "insert into usuario (id, email, login, senha) " + "values (?, ?, ?, ?)";
-                
-                try (PreparedStatement comando = con.prepareStatement(sqlUsuario)) {
-                    
-                    comando.setInt(1, u.getId());
-                    comando.setString(2, u.getEmail());
-                    comando.setString(3, u.getLogin());
-                    comando.setString(4, u.getSenha());
-                    
-                    comando.executeUpdate();
-                }
-            }
-            
-            // aqui o commit faz a confirmação dos dados no banco de dados 
-            con.commit();
-            
-        } catch (SQLException ex) {
 
-            // O SQLException se captado por algum erro no processo realiza um rollback, para evitar
-            // inconsistencia do banco diante a um erro
-            try {
-                con.rollback();
-            } catch (SQLException erroRollback) {
-                ex.addSuppressed(erroRollback);
+                u.setEmail(emailNormalizado);
+                u.setSenha(null);
             }
-
-            throw ex;
-        } finally {
-            con.close();
         }
     }
-}
+
     public Cliente consultarCliente(int id) throws ClassNotFoundException, SQLException {
 
-    String sql = "select pessoa.id, pessoa.nome, "
+        String sql = "select pessoa.id, pessoa.nome, "
                 + "cliente.curso, cliente.telefone "
                 + "from pessoa "
                 + "INNER JOIN cliente on pessoa.id = cliente.id "
                 + "where pessoa.id = ?";
 
-    try (Connection con = Conexao.getConexaoMySQL();
-         PreparedStatement comando = con.prepareStatement(sql)) {
+        try (Connection con = Conexao.getConexaoMySQL(); PreparedStatement comando = con.prepareStatement(sql)) {
 
-        comando.setInt(1, id);
+            comando.setInt(1, id);
 
-        // Aqui ele pega o resultado da busca e coloca dentro do objeto rs, para podermos retirar as informações que desejamos
-        // como o id, nome, curso e telefone do cliente  
-        try (ResultSet rs = comando.executeQuery()) {
+            // Aqui ele pega o resultado da busca e coloca dentro do objeto rs, para podermos retirar as informações que desejamos
+            // como o id, nome, curso e telefone do cliente
+            try (ResultSet rs = comando.executeQuery()) {
 
-            if (rs.next()) {
+                if (rs.next()) {
 
-                Cliente cliente = new Cliente();
+                    Cliente cliente = new Cliente();
 
-                cliente.setId(rs.getInt("id"));
-                cliente.setNome(rs.getString("nome"));
-                cliente.setCurso(rs.getString("curso"));
-                cliente.setTelefone(rs.getString("telefone"));
+                    cliente.setId(rs.getInt("id"));
+                    cliente.setNome(rs.getString("nome"));
+                    cliente.setCurso(rs.getString("curso"));
+                    cliente.setTelefone(rs.getString("telefone"));
 
-                return cliente;
+                    return cliente;
+                }
             }
         }
+
+        return null;
     }
 
-    return null;
-}
     public Usuario consultarUsuario(int id) throws ClassNotFoundException, SQLException {
 
-    String sql = "select pessoa.id, pessoa.nome, "
-                + "usuario.email, usuario.login, usuario.senha "
-                + "from pessoa "
-                + "INNER JOIN usuario on pessoa.id = usuario.id "
-                + "where pessoa.id = ?";
+        String sql = "select pessoa.id, pessoa.nome, usuario.email, usuario.login from pessoa INNER JOIN usuario on pessoa.id = usuario.id where pessoa.id = ?";
 
-    try (Connection con = Conexao.getConexaoMySQL();
-         PreparedStatement comando = con.prepareStatement(sql)) {
+        try (Connection con = Conexao.getConexaoMySQL(); PreparedStatement comando = con.prepareStatement(sql)) {
 
-        comando.setInt(1, id);
+            comando.setInt(1, id);
 
-        // Aqui ele pega o resultado da busca e coloca dentro do objeto rs, para podermos retirar as informações que desejamos
-        // como o id, nome, email e login do usuario 
-        try (ResultSet rs = comando.executeQuery()) {
+            // Aqui ele pega o resultado da busca e coloca dentro do objeto rs, para podermos retirar as informações que desejamos
+            // como o id, nome, email e login do usuario
+            try (ResultSet rs = comando.executeQuery()) {
 
-            if (rs.next()) {
+                if (rs.next()) {
 
-                Usuario usuario = new Usuario();
+                    Usuario usuario = new Usuario();
 
-                usuario.setId(rs.getInt("id"));
-                usuario.setNome(rs.getString("nome"));
-                usuario.setEmail(rs.getString("email"));
-                usuario.setLogin(rs.getString("login"));
-                usuario.setSenha(rs.getString("senha"));
+                    usuario.setId(rs.getInt("id"));
+                    usuario.setNome(rs.getString("nome"));
+                    usuario.setEmail(rs.getString("email"));
+                    usuario.setLogin(rs.getString("login"));
 
-                return usuario;
+                    return usuario;
+                }
             }
         }
+
+        return null;
+    }
+    
+    public Usuario autenticar(String email, String senha) throws ClassNotFoundException, SQLException {
+
+        // Validar os dados informados.
+
+        if (email == null
+                || senha == null
+                || senha.isEmpty()
+                || senha.codePointCount(0, senha.length()) > 128) {
+
+            return null;
+        }
+
+        String emailNormalizado;
+
+        try {
+
+            emailNormalizado = normalizarEmail(email);
+
+        } catch (SQLException ex) {
+
+            return null;
+        }
+
+        String sql = "select p.id, p.nome, "
+                + "u.email, u.login, u.senha "
+                + "from pessoa p "
+                + "inner join usuario u on p.id = u.id "
+                + "where u.email = ?";
+
+        Usuario usuario = null;
+        String senhaArmazenada = null;
+
+        // Localizar o usuario pelo e-mail.
+
+        try (Connection con = Conexao.getConexaoMySQL();
+                PreparedStatement comando =
+                        con.prepareStatement(sql)) {
+
+            comando.setString(1, emailNormalizado);
+
+            try (ResultSet rs = comando.executeQuery()) {
+
+                if (rs.next()) {
+
+                    usuario = new Usuario();
+
+                    usuario.setId(rs.getInt("id"));
+                    usuario.setNome(rs.getString("nome"));
+                    usuario.setEmail(rs.getString("email"));
+                    usuario.setLogin(rs.getString("login"));
+
+                    senhaArmazenada = rs.getString("senha");
+                }
+            }
+        }
+
+        // Recusar usuarios inexistentes ou
+        // credenciais ausentes.
+
+        if (usuario == null
+                || senhaArmazenada == null
+                || senhaArmazenada.isEmpty()) {
+
+            return null;
+        }
+
+        // Verificar exclusivamente credenciais protegidas.
+
+        try {
+
+            if (!SenhaUtil.verificarSenha(
+                    senha, senhaArmazenada)) {
+
+                return null;
+            }
+
+        } catch (GeneralSecurityException ex) {
+
+            throw new SQLException(
+                    "Nao foi possivel verificar a credencial.",
+                    ex);
+        }
+
+        // Retornar o usuario sem a credencial.
+
+        usuario.setSenha(null);
+
+        return usuario;
     }
 
-    return null;
-}
-    
     public void atualizar(Pessoa p) throws ClassNotFoundException, SQLException {
 
         if (!(p instanceof Cliente) && !(p instanceof Usuario)) {
             throw new SQLException("Tipo de pessoa inválido.");
+        }
+
+        String emailNormalizado = null;
+        String senhaProtegida = null;
+
+        // Prepara as credenciais antes de abrir a transação
+        if (p instanceof Usuario) {
+           Usuario u = (Usuario) p;
+
+           emailNormalizado = normalizarEmail(u.getEmail());
+
+           // Gerar um novo hash somente se a senha for informada
+           if (u.getSenha() != null && !u.getSenha().isEmpty()){
+               senhaProtegida = prepararNovaSenha(u.getSenha());
+           }
         }
 
         try (Connection con = Conexao.getConexaoMySQL()) {
@@ -184,6 +358,7 @@ public class PessoaDAO {
                 String sqlPessoa = "update pessoa set nome = ? where id = ?";
 
                 try (PreparedStatement comando = con.prepareStatement(sqlPessoa)) {
+
                     comando.setString(1, p.getNome());
                     comando.setInt(2, p.getId());
 
@@ -202,6 +377,7 @@ public class PessoaDAO {
                     String sqlCliente = "update cliente set curso = ?, telefone = ? where id = ?";
 
                     try (PreparedStatement comando = con.prepareStatement(sqlCliente)) {
+
                         comando.setString(1, c.getCurso());
                         comando.setString(2, c.getTelefone());
                         comando.setInt(3, c.getId());
@@ -216,13 +392,31 @@ public class PessoaDAO {
 
                     Usuario u = (Usuario) p;
 
-                    String sqlUsuario = "update usuario set email = ?, login = ?, senha = ? where id = ?";
+                    String sqlUsuario;
+
+                    if (senhaProtegida == null) {
+
+                        // Preservar a senha existente
+                        sqlUsuario = "update usuario set email = ?, login = ? where id = ?";
+                    } else {
+
+                        // Atualizar a senha
+                        sqlUsuario = "update usuario set email = ?, login = ?, senha = ? where id = ?";
+                    }
 
                     try (PreparedStatement comando = con.prepareStatement(sqlUsuario)) {
-                        comando.setString(1, u.getEmail());
+
+                        comando.setString(1, emailNormalizado);
                         comando.setString(2, u.getLogin());
-                        comando.setString(3, u.getSenha());
-                        comando.setInt(4, u.getId());
+
+                        if (senhaProtegida == null) {
+
+                            comando.setInt(3, u.getId());
+                        } else {
+
+                            comando.setString(3, senhaProtegida);
+                            comando.setInt(4, u.getId());
+                        }
 
                         if (comando.executeUpdate() == 0) {
                             throw new SQLException("Usuário não encontrado.");
@@ -232,7 +426,7 @@ public class PessoaDAO {
 
                 con.commit();
 
-            } catch (SQLException ex) {
+            } catch (SQLException | RuntimeException ex) {
 
                 try {
                     con.rollback();
@@ -242,10 +436,17 @@ public class PessoaDAO {
 
                 throw ex;
             }
+
+            if (p instanceof Usuario) {
+
+                Usuario u = (Usuario) p;
+
+                u.setEmail(emailNormalizado);
+                u.setSenha(null);
+            }
         }
     }
-    
-    
+
     public void excluir(Pessoa p) throws ClassNotFoundException, SQLException {
 
         if (!(p instanceof Cliente) && !(p instanceof Usuario)) {
@@ -272,7 +473,7 @@ public class PessoaDAO {
                         }
                     }
 
-                // Se for um Usuario, exclui os dados específicos do Usuario
+                    // Se for um Usuario, exclui os dados específicos do Usuario
                 } else if (p instanceof Usuario) {
 
                     String sqlUsuario = "delete from usuario where id = ?";

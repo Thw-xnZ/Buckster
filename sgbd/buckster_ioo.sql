@@ -25,10 +25,9 @@ CREATE TABLE usuario (
     email VARCHAR(150) NOT NULL,
     login VARCHAR(50) NOT NULL UNIQUE,
     senha VARCHAR(255) NOT NULL,
-
+    CONSTRAINT uk_usuario_email UNIQUE (email),
     CONSTRAINT fk_usuario_pessoa
-    FOREIGN KEY (id)
-    REFERENCES pessoa(id)
+        FOREIGN KEY (id) REFERENCES pessoa(id)
 );
 
 CREATE TABLE armarios (
