@@ -1,0 +1,3 @@
+Executar o powershell
+
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\sgbd\instalar_buckster.ps1
