@@ -16,6 +16,8 @@ import util.Conexao;
 import java.security.GeneralSecurityException;
 import java.util.Locale;
 import util.SenhaUtil;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  *
@@ -515,4 +517,57 @@ public class PessoaDAO {
         }
     }
 
+    // cria uma lista com todos os usuarios
+    public List<Usuario> consultarTodosUsuarios() throws ClassNotFoundException, SQLException {
+
+        String sql = "select pessoa.id, pessoa.nome, usuario.email, usuario.login from pessoa INNER JOIN usuario on pessoa.id = usuario.id order by pessoa.id";
+
+        List<Usuario> lusu = new ArrayList<>();
+
+        try (Connection con = Conexao.getConexaoMySQL();
+                PreparedStatement comando = con.prepareStatement(sql);
+                ResultSet rs = comando.executeQuery()) {
+
+            while (rs.next()) {
+
+                Usuario u = new Usuario();
+
+                u.setId(rs.getInt("id"));
+                u.setNome(rs.getString("nome"));
+                u.setEmail(rs.getString("email"));
+                u.setLogin(rs.getString("login"));
+
+                lusu.add(u);
+            }
+        }
+
+        return lusu;
+    }
+
+    // cria uma lista com todos os clientes
+    public List<Cliente> consultarTodosClientes() throws ClassNotFoundException, SQLException {
+
+        String sql = "select pessoa.id, pessoa.nome, cliente.curso, cliente.telefone from pessoa INNER JOIN cliente on pessoa.id = cliente.id order by pessoa.id";
+
+        List<Cliente> lcli = new ArrayList<>();
+
+        try (Connection con = Conexao.getConexaoMySQL();
+                PreparedStatement comando = con.prepareStatement(sql);
+                ResultSet rs = comando.executeQuery()) {
+
+            while (rs.next()) {
+
+                Cliente c = new Cliente();
+
+                c.setId(rs.getInt("id"));
+                c.setNome(rs.getString("nome"));
+                c.setCurso(rs.getString("curso"));
+                c.setTelefone(rs.getString("telefone"));
+
+                lcli.add(c);
+            }
+        }
+
+        return lcli;
+    }
 }
