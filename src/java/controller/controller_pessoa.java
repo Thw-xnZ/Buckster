@@ -152,6 +152,17 @@ public class controller_pessoa extends HttpServlet {
                         .forward(request, response);
             }
 
+            else if ("CONSULTARTODOS".equals(op)) {
+
+                if ("USUARIO".equals(tipo)) {
+                    request.setAttribute("lusu", pdao.consultarTodosUsuarios());
+                    request.getRequestDispatcher("usuarios.jsp").forward(request, response);
+                } else {
+                    request.setAttribute("lcli", pdao.consultarTodosClientes());
+                    request.getRequestDispatcher("clientes.jsp").forward(request, response);
+                }
+            }
+
         } catch (ClassNotFoundException | SQLException e) {
 
             request.setAttribute("erro", e.getMessage());
