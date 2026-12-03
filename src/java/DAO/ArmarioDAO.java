@@ -121,7 +121,15 @@ public class ArmarioDAO {
 
             } catch (SQLException | RuntimeException e) {
 
-                con.rollback();
+                try {
+
+                    con.rollback();
+
+                } catch (SQLException erroRollback) {
+
+                    e.addSuppressed(erroRollback);
+
+                }
                 throw e;
             }
         }

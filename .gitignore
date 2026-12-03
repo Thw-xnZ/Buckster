@@ -9,3 +9,8 @@
 
 # Configuracoes privadas do NetBeans
 /nbproject/private/
+
+# Configuracoes locais de ambiente
+.env
+.env.*
+/buckster-local.properties

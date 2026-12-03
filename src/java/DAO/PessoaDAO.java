@@ -478,6 +478,22 @@ public class PessoaDAO {
                     // Se for um Usuario, exclui os dados específicos do Usuario
                 } else if (p instanceof Usuario) {
 
+                    // Leitura bloqueante atual, em ordem de chave primaria.
+                    // Todas as exclusoes de usuarios pelo DAO usam a mesma ordem.
+                    int total = 0;
+                    boolean encontrado = false;
+                    try (PreparedStatement bloqueio = con.prepareStatement(
+                            "select id from usuario order by id for update");
+                         ResultSet usuarios = bloqueio.executeQuery()) {
+                        while (usuarios.next()) {
+                            total++;
+                            if (usuarios.getInt("id") == p.getId()) encontrado = true;
+                        }
+                    }
+                    if (!encontrado) throw new SQLException("Usuário não encontrado.");
+                    if (total <= 1) throw new SQLException(
+                            "Não é possível excluir o último usuário.", "45000");
+
                     String sqlUsuario = "delete from usuario where id = ?";
 
                     try (PreparedStatement comando = con.prepareStatement(sqlUsuario)) {
@@ -504,7 +520,7 @@ public class PessoaDAO {
 
                 con.commit();
 
-            } catch (SQLException ex) {
+            } catch (SQLException | RuntimeException ex) {
 
                 try {
                     con.rollback();

@@ -130,7 +130,11 @@ public class OrdemReservaDAO {
             o.getArmario().setStatus(StatusArmario.OCUPADO);
             o.getArmario().setCliente(o.getCliente());
         } catch (SQLException | RuntimeException e) {
-            con.rollback();
+            try {
+                con.rollback();
+            } catch (SQLException erroRollback) {
+                e.addSuppressed(erroRollback);
+            }
             throw e;
         }
     }
@@ -194,118 +198,125 @@ public class OrdemReservaDAO {
                 con.commit();
             } catch (SQLException | RuntimeException e) {
 
-                con.rollback();
+                try {
+
+                    con.rollback();
+
+                } catch (SQLException erroRollback) {
+
+                    e.addSuppressed(erroRollback);
+
+                }
                 throw e;
             }
         }
     }
 
     public OrdemReserva consultarById(OrdemReserva o) throws ClassNotFoundException, SQLException {
-        Connection con = Conexao.getConexaoMySQL();
+        try (Connection con = Conexao.getConexaoMySQL();
+             PreparedStatement comando = con.prepareStatement("select * from ordemreserva where id = ?")) {
 
-        PreparedStatement comando = con.prepareStatement("select * from ordemreserva where id = ?");
+            comando.setInt(1, o.getId());
 
-        comando.setInt(1, o.getId());
+            try (ResultSet rs = comando.executeQuery()) {
 
-        ResultSet rs = comando.executeQuery();
+                if(rs.next()) {
+                    OrdemReserva ordem = new OrdemReserva();
 
-        if(rs.next()) {
-            OrdemReserva ordem = new OrdemReserva();
+                    ordem.setId(rs.getInt("id"));
+                    ordem.setStatus(StatusReserva.valueOf(rs.getString("status")));
+                    ordem.setDataInicio(rs.getDate("data_inicio").toLocalDate());
+                    ordem.setDataFim(rs.getDate("data_fim").toLocalDate());
 
-            ordem.setId(rs.getInt("id"));
-            ordem.setStatus(StatusReserva.valueOf(rs.getString("status")));
-            ordem.setDataInicio(rs.getDate("data_inicio").toLocalDate());
-            ordem.setDataFim(rs.getDate("data_fim").toLocalDate());
+                    Date dataDevolucao = rs.getDate("data_devolucao");
 
-            Date dataDevolucao = rs.getDate("data_devolucao");
+                    if (dataDevolucao != null) {
+                        ordem.setDataDevolucao(dataDevolucao.toLocalDate());
+                    } else {
+                        ordem.setDataDevolucao(null);
+                    }
 
-            if (dataDevolucao != null) {
-                ordem.setDataDevolucao(dataDevolucao.toLocalDate());
-            } else {
-                ordem.setDataDevolucao(null);
+                    // Criando uma PessoaDAO para poder retornar os Clientes e Usuarios
+                    PessoaDAO pessoaDAO = new PessoaDAO();
+
+                    Cliente cliente = pessoaDAO.consultarCliente(rs.getInt("cliente_id"));
+                    Usuario usuario = pessoaDAO.consultarUsuario(rs.getInt("usuario_id"));
+
+                    // Criando ArmarioDAO e Armario para poder retornar o armario dentro da ordemReserva
+                    ArmarioDAO armarioDAO = new ArmarioDAO();
+
+                    Armario armarioConsulta = new Armario();
+
+                    armarioConsulta.setId(rs.getInt("armario_id"));
+
+                    Armario armario = armarioDAO.consultarById(armarioConsulta);
+
+                    ordem.setCliente(cliente);
+                    ordem.setUsuario(usuario);
+                    ordem.setArmario(armario);
+
+
+
+
+                    return ordem;
+                }
+
+
+
+
+                return null;
             }
-
-            // Criando uma PessoaDAO para poder retornar os Clientes e Usuarios
-            PessoaDAO pessoaDAO = new PessoaDAO();
-
-            Cliente cliente = pessoaDAO.consultarCliente(rs.getInt("cliente_id"));
-            Usuario usuario = pessoaDAO.consultarUsuario(rs.getInt("usuario_id"));
-
-            // Criando ArmarioDAO e Armario para poder retornar o armario dentro da ordemReserva
-            ArmarioDAO armarioDAO = new ArmarioDAO();
-
-            Armario armarioConsulta = new Armario();
-
-            armarioConsulta.setId(rs.getInt("armario_id"));
-
-            Armario armario = armarioDAO.consultarById(armarioConsulta);
-
-            ordem.setCliente(cliente);
-            ordem.setUsuario(usuario);
-            ordem.setArmario(armario);
-
-            rs.close();
-            comando.close();
-            con.close();
-
-            return ordem;
         }
-
-        rs.close();
-        comando.close();
-        con.close();
-
-        return null;
     }
 
     public List<OrdemReserva> consultarTodos() throws ClassNotFoundException, SQLException {
-        Connection con = Conexao.getConexaoMySQL();
+        try (Connection con = Conexao.getConexaoMySQL();
+             PreparedStatement comando = con.prepareStatement("select * from ordemreserva")) {
 
-        PreparedStatement comando = con.prepareStatement("select * from ordemreserva");
+            try (ResultSet rs = comando.executeQuery()) {
 
-        ResultSet rs = comando.executeQuery();
+                List<OrdemReserva> lordens = new ArrayList<OrdemReserva>();
 
-        List<OrdemReserva> lordens = new ArrayList<OrdemReserva>();
+                while (rs.next()) {
+                    OrdemReserva ordem = new OrdemReserva();
 
-        while (rs.next()) {
-            OrdemReserva ordem = new OrdemReserva();
+                    ordem.setId(rs.getInt("id"));
+                    ordem.setStatus(StatusReserva.valueOf(rs.getString("status")));
+                    ordem.setDataInicio(rs.getDate("data_inicio").toLocalDate());
+                    ordem.setDataFim(rs.getDate("data_fim").toLocalDate());
+                    Date dataDevolucao = rs.getDate("data_devolucao");
 
-            ordem.setId(rs.getInt("id"));
-            ordem.setStatus(StatusReserva.valueOf(rs.getString("status")));
-            ordem.setDataInicio(rs.getDate("data_inicio").toLocalDate());
-            ordem.setDataFim(rs.getDate("data_fim").toLocalDate());
-            Date dataDevolucao = rs.getDate("data_devolucao");
+                    if (dataDevolucao != null) {
+                        ordem.setDataDevolucao(dataDevolucao.toLocalDate());
+                    } else {
+                        ordem.setDataDevolucao(null);
+                    }
 
-            if (dataDevolucao != null) {
-                ordem.setDataDevolucao(dataDevolucao.toLocalDate());
-            } else {
-                ordem.setDataDevolucao(null);
+                    PessoaDAO pessoaDAO = new PessoaDAO();
+
+                    Cliente cliente = pessoaDAO.consultarCliente(rs.getInt("cliente_id"));
+                    Usuario usuario = pessoaDAO.consultarUsuario(rs.getInt("usuario_id"));
+
+                    ArmarioDAO armarioDAO = new ArmarioDAO();
+                    Armario armarioConsulta = new Armario();
+
+                    armarioConsulta.setId(rs.getInt("armario_id"));
+
+                    Armario armario = armarioDAO.consultarById(armarioConsulta);
+
+                    ordem.setCliente(cliente);
+                    ordem.setUsuario(usuario);
+                    ordem.setArmario(armario);
+
+                    lordens.add(ordem);
+                }
+
+
+
+
+                return lordens;
             }
-
-            PessoaDAO pessoaDAO = new PessoaDAO();
-
-            Cliente cliente = pessoaDAO.consultarCliente(rs.getInt("cliente_id"));
-            Usuario usuario = pessoaDAO.consultarUsuario(rs.getInt("usuario_id"));
-
-            ArmarioDAO armarioDAO = new ArmarioDAO();
-            Armario armarioConsulta = new Armario();
-
-            armarioConsulta.setId(rs.getInt("armario_id"));
-
-            Armario armario = armarioDAO.consultarById(armarioConsulta);
-
-            ordem.setCliente(cliente);
-            ordem.setUsuario(usuario);
-            ordem.setArmario(armario);
-
-            lordens.add(ordem);
         }
-
-        rs.close();
-        comando.close();
-        con.close();
-
-        return lordens;
     }
 
     private void encerrarReserva(OrdemReserva o, StatusReserva status) throws ClassNotFoundException, SQLException {
@@ -456,7 +467,15 @@ public class OrdemReservaDAO {
 
             } catch (SQLException | RuntimeException e) {
 
-                con.rollback();
+                try {
+
+                    con.rollback();
+
+                } catch (SQLException erroRollback) {
+
+                    e.addSuppressed(erroRollback);
+
+                }
                 throw e;
             }
         }

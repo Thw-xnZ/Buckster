@@ -14,12 +14,14 @@ import java.sql.SQLException;
 public class Conexao {
     
     public static Connection getConexaoMySQL() throws ClassNotFoundException, SQLException {
-        String DRIVER = "com.mysql.cj.jdbc.Driver";
-        String URL = "jdbc:mysql://127.0.0.1:3307/buckster_ioo";
-        String USER = "root";
-        String PASSWORD = "";
-        Class.forName(DRIVER);
-        Connection con = DriverManager.getConnection(URL, USER, PASSWORD);
-        return con;
+        String url = System.getenv("BUCKSTER_DB_URL");
+        String user = System.getenv("BUCKSTER_DB_USER");
+        String password = System.getenv("BUCKSTER_DB_PASSWORD");
+        if (url == null || url.isBlank() || user == null || user.isBlank()
+                || password == null) {
+            throw new SQLException("Configuracao externa do banco incompleta.", "08001");
+        }
+        Class.forName("com.mysql.cj.jdbc.Driver");
+        return DriverManager.getConnection(url, user, password);
     }
 }
